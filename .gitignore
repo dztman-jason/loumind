@@ -1,0 +1,21 @@
+# 依赖和生成的文件
+node_modules/
+desktop/build/
+desktop/dist/
+models/tts/
+
+# 自己的书、课程数据、设置和密钥，不能公开
+.env
+.env.*
+!.env.example
+config.json
+books/
+output/
+data/
+*.btk
+*.db
+*.log
+
+# 本机用的
+.claude/
+design/

@@ -1,0 +1,41 @@
+{
+  "chunkTokens": 2000,
+  "models": {
+    "local": {
+      "api": "ollama",
+      "baseUrl": "http://localhost:11434",
+      "model": "qwen3:8b",
+      "think": false,
+      "contextTokens": 8192,
+      "maxOutputTokens": 3000,
+      "concurrency": 1,
+      "jsonMode": true
+    },
+    "online": {
+      "baseUrl": "https://api.deepseek.com/v1",
+      "model": "deepseek-chat",
+      "apiKeyEnv": "ONLINE_API_KEY",
+      "contextTokens": 32768,
+      "maxOutputTokens": 8000,
+      "concurrency": 4,
+      "jsonMode": true
+    }
+  },
+  "profiles": {
+    "local": {
+      "extract": "local",
+      "plan": "local",
+      "write": "local"
+    },
+    "online": {
+      "extract": "online",
+      "plan": "online",
+      "write": "online"
+    },
+    "mixed": {
+      "extract": "local",
+      "plan": "online",
+      "write": "online"
+    }
+  }
+}

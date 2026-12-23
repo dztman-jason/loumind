@@ -1,0 +1,32 @@
+services:
+  book-to-knowledge:
+    build: .
+    image: book-to-knowledge:1.6.0
+    container_name: book-to-knowledge
+    restart: unless-stopped
+    init: true
+    # 数据目录属于运行 docker 的普通用户；若 id -u 不是 1000，请相应修改
+    user: "1000:1000"
+    ports:
+      - "8790:8790"
+    volumes:
+      - ./data:/data
+    environment:
+      APP_PASSWORD: ${APP_PASSWORD:?请在 .env 里设置 APP_PASSWORD}
+      # 首次启动时自动添加的本地模型，之后在网页里修改
+      LOCAL_MODEL_URL: ${LOCAL_MODEL_URL:-}
+      LOCAL_MODEL_NAME: ${LOCAL_MODEL_NAME:-}
+      LLAMA_API_KEY: ${LLAMA_API_KEY:-}
+      # OCR 使用的 CPU 线程数，不填则用一半，最多 8
+      OCR_THREADS: ${OCR_THREADS:-}
+      # 朗读使用的 CPU 线程数，不填则用一半，最多 8
+      TTS_THREADS: ${TTS_THREADS:-}
+    extra_hosts:
+      # 容器里用 host.docker.internal 访问本机上的模型服务
+      - "host.docker.internal:host-gateway"
+    # OCR 需要约 500 MB，朗读约 1.5～2 GB，很大的 PDF 需要更多
+    mem_limit: 4g
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
