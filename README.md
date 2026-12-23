@@ -18,7 +18,9 @@
 
 ## 怎么安装
 
-**Windows**：到 [Releases](https://github.com/dztman-jason/loumind/releases) 下载安装程序，双击安装。安装程序没有购买签名证书，Windows 会提示“未知发布者”，点“更多信息 → 仍要运行”。
+**Windows**：安装程序**暂未发布**。现在可以按下面的“用 Docker 部署”或“不用 Docker 运行”使用，也可以按“PC 版”一节自己生成安装程序。以后会放在 [Releases](https://github.com/dztman-jason/loumind/releases) 页面。
+
+*The Windows installer has not been released yet. For now, please run it with Docker or Node.js, or build the installer from source.*
 
 **家庭服务器或 NAS**：用 Docker，见下面的“用 Docker 部署”。
 
@@ -181,7 +183,7 @@ PDF 和 EPUB 带封面和课程简介，可以选择放不放原书插图。只�
 
 ## PC 版（Windows）
 
-双击安装程序安装，不需要 Node 或 Docker。书和课程存在这台电脑里，不和服务器版同步。
+安装程序暂未发布，可以按本节末尾的步骤自己生成。双击安装程序安装，装好后不需要 Node 或 Docker。书和课程存在这台电脑里，不和服务器版同步。
 
 - 默认放在 `%APPDATA%\BookToKnowledge\data`，可在菜单“文件 → 更换数据文件夹”里改，也可以选网页版已有的 `data` 文件夹。同一个文件夹不要同时给两个程序用。
 - 关闭窗口就停止后台任务，下次打开自动接着做。
