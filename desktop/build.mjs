@@ -12,7 +12,8 @@ for (const n of [brand.zh, brand.en]) if (!n?.trim() || /[\\/:*?"<>|]|\.$/.test(
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(path.join(server, 'node_modules'), { recursive: true });
-for (const d of ['src', 'public', 'models']) cpSync(path.join(root, d), path.join(server, d), { recursive: true });
+// 语音模型太大，不放进安装程序，用户可以在菜单“帮助 → 安装朗读语音”里自己下载
+for (const d of ['src', 'public', 'models/ocr']) cpSync(path.join(root, d), path.join(server, d), { recursive: true });
 for (const f of ['package.json', 'LICENSE', 'THIRD-PARTY.md']) cpSync(path.join(root, f), path.join(server, f));
 cpSync(path.join(here, 'app', 'server.mjs'), path.join(server, 'desktop', 'server.mjs'));
 // 只带运行时用到的库

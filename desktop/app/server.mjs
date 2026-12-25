@@ -1,12 +1,12 @@
 // PC 版的后台程序：在单独的进程里运行和网页版相同的服务，只接受这台电脑自己的访问。
 import { createApp } from '../src/server.mjs';
 
-const { DATA_DIR: dataDir } = process.env, HOST = '127.0.0.1';
+const { DATA_DIR: dataDir, TTS_DIR: modelDir } = process.env, HOST = '127.0.0.1';
 // 固定端口，网页记住的设置（声音、语速等）才不会丢；被占用时换下一个
 const PORTS = [48790, 48791, 48792, 48793, 48794];
 
 let port;
-const app = createApp({ dataDir, allowHost: (h) => h === `${HOST}:${port}` });
+const app = createApp({ dataDir, speechOpts: { modelDir }, allowHost: (h) => h === `${HOST}:${port}` });
 const listen = (p) => new Promise((resolve, reject) => {
   app.server.once('error', reject);
   app.server.listen(p, HOST, () => { app.server.off('error', reject); resolve(p); });

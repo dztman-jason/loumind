@@ -18,9 +18,7 @@
 
 ## 怎么安装
 
-**Windows**：安装程序**暂未发布**。现在可以按下面的“用 Docker 部署”或“不用 Docker 运行”使用，也可以按“PC 版”一节自己生成安装程序。以后会放在 [Releases](https://github.com/dztman-jason/loumind/releases) 页面。
-
-*The Windows installer has not been released yet. For now, please run it with Docker or Node.js, or build the installer from source.*
+**Windows**：到 [Releases](https://github.com/dztman-jason/loumind/releases) 下载安装程序（约 145 MB），双击安装。安装程序没有购买签名证书，Windows 会提示“未知发布者”，点“更多信息 → 仍要运行”。需要朗读时，另外安装语音，见“PC 版”一节。
 
 **家庭服务器或 NAS**：用 Docker，见下面的“用 Docker 部署”。
 
@@ -145,7 +143,7 @@ AI 看不到图片，只能看到你写的说明。图片不另存文件，显�
 - 2 倍以上要求机器较快。机器忙时句子之间可能停顿。朗读时，扫描页的识别会放慢，把处理器让给朗读。
 - 朗读时约占 1.5～2 GB 内存，停用 10 分钟后释放。读过的句子存在 `data/speech/`，最多 500 MB，可以随时删除。
 
-语音模型放在 `models/tts/`，约 400 MB；源代码里不包含。没有这个文件夹时不显示“朗读”按钮，其他功能照常。运行 `npm run get-tts` 自动下载；手动下载时，取 [kokoro-multi-lang-v1_1](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_1.tar.bz2)（365 MB），把解压后文件夹里的内容放进 `models/tts/`。模型是 Kokoro-82M v1.1-zh，Apache 2.0 许可。
+PC 版安装语音的方法见“PC 版”一节。网页版的语音模型放在 `models/tts/`，约 400 MB；源代码里不包含。没有这个文件夹时不显示“朗读”按钮，其他功能照常。运行 `npm run get-tts` 自动下载；手动下载时，取 [kokoro-multi-lang-v1_1](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_1.tar.bz2)（365 MB），把解压后文件夹里的内容放进 `models/tts/`。模型是 Kokoro-82M v1.1-zh，Apache 2.0 许可。
 
 ## Token 用量
 
@@ -183,14 +181,20 @@ PDF 和 EPUB 带封面和课程简介，可以选择放不放原书插图。只�
 
 ## PC 版（Windows）
 
-安装程序暂未发布，可以按本节末尾的步骤自己生成。双击安装程序安装，装好后不需要 Node 或 Docker。书和课程存在这台电脑里，不和服务器版同步。
+双击安装程序安装，不需要 Node 或 Docker。书和课程存在这台电脑里，不和服务器版同步。
 
 - 默认放在 `%APPDATA%\BookToKnowledge\data`，可在菜单“文件 → 更换数据文件夹”里改，也可以选网页版已有的 `data` 文件夹。同一个文件夹不要同时给两个程序用。
 - 关闭窗口就停止后台任务，下次打开自动接着做。
 - 只有这台电脑自己能访问，局域网里的其他设备打不开。
 - 卸载不会删除书和课程。
 
-生成安装程序（需要 Node，第一次会下载打包工具）。先在项目文件夹运行 `npm ci --ignore-scripts` 和 `npm run get-tts`，再：
+**安装朗读语音（可选）**：安装程序不带语音模型，没装时不显示“朗读”按钮，其他功能照常。
+
+1. 打开软件，点菜单“帮助 → 安装朗读语音…”，再点“下载”。也可以直接下载 [kokoro-multi-lang-v1_1.tar.bz2](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_1.tar.bz2)（365 MB，免费）。
+2. 再点一次“安装朗读语音…”，选“打开语音文件夹”（`%APPDATA%\BookToKnowledge\tts`），把压缩文件解压到里面。系统不能直接解压 `.tar.bz2` 时，可以在那个文件夹里打开终端，运行 `tar -xf 压缩文件的路径`。
+3. 关闭软件再打开，页面上就会出现“朗读”按钮。压缩文件可以删掉。升级软件不用重新安装语音。
+
+生成安装程序（需要 Node，第一次会下载打包工具）。先在项目文件夹运行 `npm ci --ignore-scripts`，再：
 
 ```powershell
 cd desktop
