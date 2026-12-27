@@ -6,7 +6,7 @@
 
 **Turn a book into a course.** LOUMIND reads a whole book, plans the lessons, writes them, and checks every statement against the original text. It runs on your own computer or home server, with a local or online AI model. The interface is available in Chinese and English; lessons are written in Chinese and can be translated into 8 languages.
 
-版本 1.6.0 · 许可 [AGPL-3.0](LICENSE)
+版本 1.7.0 · 许可 [AGPL-3.0](LICENSE)
 
 ## 能做什么
 
@@ -101,6 +101,10 @@ docker compose up -d --build
 
 修改界面文字时，直接在 `public/app.js` 里写中文并用 `L()` 包起来（模板字符串前面加 `L`），再把英文加到 `public/en.js`。漏掉时测试会提示。
 
+## 背景颜色和字体大小
+
+点右上角的“Aa”。背景可以选蓝紫、白色、米黄、浅绿、浅灰、夜间，或自选颜色；字体有五档大小。选了马上生效，只影响这台设备，每个人可以用自己喜欢的样子。
+
 ## 封面
 
 PDF 和图片书自动用开头第一张不是空白的页作封面，EPUB 用自带的封面。没有封面的书（Word、TXT、粘贴的文字等）可以自己上传图片。课默认用第一本有封面的书的封面，也可以上传，或选课里另一本书的封面。
@@ -132,6 +136,7 @@ AI 看不到图片，只能看到你写的说明。图片不另存文件，显�
 - 对课提问会用到课里所有读完的书，不需要先安排课程；没读完的书会列出来，不参与回答。
 - 书里没有的内容，AI 会写明没有找到；补充的知识标有“（补充）”。AI 仍可能出错，重要的内容请点开原文核对。
 - 提问记录只有自己能看到。
+- 打开一次提问，点右上角的“导出”，可以存成 PDF、EPUB 或 Markdown，追问也在里面。回答里的 [1]、[2] 对应后面列出的原文位置，也可以选择附上引用的整段原文。没有回答成功的问题不会导出。
 
 ## 朗读
 

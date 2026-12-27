@@ -676,23 +676,44 @@ const showBook = (id) => page(async () => { const [b, s] = await Promise.all([ap
   ];
 }, { busy: (b) => active(b) || !!b.volumes?.some(active) || b.translation?.working > 0 });
 
+/** 导出时选格式：choices 是选项，note(f) 是对所选格式的说明。 */
+function exportFormats() {
+  const NOTE = { pdf: L('适合打印，在电脑和平板上看'), epub: L('字可以调大小，适合手机和电子书阅读器'), md: L('纯文字，方便再编辑') };
+  const radio = (value, label, on) => h('label', {}, h('input', { type: 'radio', name: 'format', value, checked: on }), h('span', {}, label));
+  const note = h('p', { class: 'small muted' }, NOTE.pdf);
+  return { node: h('fieldset', {}, h('legend', {}, L('格式')), h('div', { class: 'choices' }, radio('pdf', 'PDF', true), radio('epub', L('EPUB 电子书'), false), radio('md', 'Markdown', false)), note), draw: (format) => { note.textContent = NOTE[format]; } };
+}
+function download(href) {
+  const a = h('a', { href, download: '' });
+  document.body.append(a); a.click(); a.remove();
+}
+/** 导出一次提问的问题和回答。 */
+function askExportDialog(id, thread) {
+  const formats = exportFormats();
+  const form = h('form', { onchange: () => formats.draw(new FormData(form).get('format')), onsubmit: act(async () => {
+    const f = new FormData(form);
+    download(`/api${askApi(id)}/${thread}/export?${new URLSearchParams({ format: f.get('format'), lang, ...(f.get('full') && { full: '1' }) })}`);
+    toast(L('已开始下载'));
+    d.close();
+  }) }, formats.node,
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'full' }), h('span', {}, L('附上引用的整段原文'), h('span', { class: 'small muted block' }, L('不选时只列出书名、页码和开头一句')))),
+    h('div', { class: 'row' }, h('button', { class: 'primary', type: 'submit' }, L('导出')), cancel()));
+  const d = dialog(L('导出问答'), form);
+}
+
 /** 导出写好的讲义：PDF、EPUB 电子书或 Markdown，可以选语言。 */
 function exportDialog(b) {
   const langs = [['', L('简体中文（原稿）')], ...Object.entries(LANGS).filter(([k]) => k !== 'zh').map(([k, [x]]) => [k, x])];
-  const NOTE = { pdf: L('适合打印，在电脑和平板上看'), epub: L('字可以调大小，适合手机和电子书阅读器'), md: L('纯文字，方便再编辑') };
-  const radio = (name, value, label, on) => h('label', {}, h('input', { type: 'radio', name, value, checked: on }), h('span', {}, label));
-  const note = h('p', { class: 'small muted' });
+  const formats = exportFormats();
   const lang = h('select', { name: 'lang' }, langs.map(([k, x]) => h('option', { value: k, selected: k === contentLang() }, x)));
   const status = h('p', { class: 'small muted', role: 'status' });
   const form = h('form', { onchange: draw, onsubmit: act(async () => {
     const f = new FormData(form), q = new URLSearchParams({ format: f.get('format'), ...(f.get('lang') ? { lang: f.get('lang') } : {}), ...(f.get('figures') ? {} : { figures: '0' }) });
-    const a = h('a', { href: `/api/books/${b.id}/export?${q}`, download: '' });
-    document.body.append(a); a.click(); a.remove();
+    download(`/api/books/${b.id}/export?${q}`);
     toast(f.get('format') === 'md' ? L('已开始下载') : L('正在生成，好了会自动下载，课多时要等一会儿'));
     d.close();
   }) },
-    h('fieldset', {}, h('legend', {}, L('格式')), h('div', { class: 'choices' },
-      radio('format', 'pdf', 'PDF', true), radio('format', 'epub', L('EPUB 电子书'), false), radio('format', 'md', 'Markdown', false)), note),
+    formats.node,
     h('label', {}, h('span', {}, L('讲义语言')), lang),
     h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'figures', checked: true }), h('span', {}, L('放入原书插图'))),
     status,
@@ -702,7 +723,7 @@ function exportDialog(b) {
   async function draw() {
     const f = new FormData(form), k = f.get('lang'), mine = ++asked;
     form.querySelector('[name=figures]').closest('label').hidden = f.get('format') === 'md';
-    note.textContent = NOTE[f.get('format')];
+    formats.draw(f.get('format'));
     const head = L`只导出写好的 ${b.lessons.ready} 节课。`;
     status.textContent = head;
     if (!k) return;
@@ -1158,7 +1179,8 @@ const showThread = (id, thread) => page(async () => { const [s] = await Promise.
   const end = s.list.at(-1);
   return [
     h('div', { class: 'row between crumb' }, h('a', { class: 'small', href: askHash(id) }, id ? L`← ${s.title} 的提问` : L('← 提问')),
-      h('button', { class: 'link small', onclick: () => confirmBox(L('删除这次提问？'), L('其中的问题和回答都会删除，无法恢复。'), L('删除'), async () => { await api('DELETE', `${askApi(id)}/${thread}`); go(askHash(id)); }) }, L('删除'))),
+      h('span', { class: 'row' }, s.list.some((a) => a.status === 'done') && h('button', { class: 'link small', onclick: () => askExportDialog(id, thread) }, L('导出')),
+      h('button', { class: 'link small', onclick: () => confirmBox(L('删除这次提问？'), L('其中的问题和回答都会删除，无法恢复。'), L('删除'), async () => { await api('DELETE', `${askApi(id)}/${thread}`); go(askHash(id)); }) }, L('删除')))),
     !id && h('p', { class: 'small muted ask-books' }, L('根据这些书回答：'), s.picked.map((b, i) => [i > 0 && COMMA, h('a', { href: `#/book/${b.id}` }, named(b.title))]), s.gone > 0 && L`（另有 ${s.gone} 本已经删除）`),
     s.list.map((a) => askCard(id, a, s, a === end)),
     h('div', { class: 'stack' }, end.status === 'running' ? h('p', { class: 'small muted' }, L('可以离开这个页面，回答写好后会保存在这里。')) : s.books ? [askForm(id, thread, s), askWaiting(s)] : h('p', { class: 'note' }, L('选的书已经删除或没有读完，不能接着问。'))),
@@ -1493,6 +1515,28 @@ function passwordDialog() {
     newPassword(L('新密码')), h('div', { class: 'row' }, h('button', { class: 'primary', type: 'submit' }, L('修改密码')), cancel())));
 }
 
+// ---------- 外观 ----------
+
+/** 背景颜色和字体大小。选了马上生效，只影响这台设备。 */
+function lookDialog() {
+  const { look } = globalThis, now = look.read();
+  const NAMES = { '': L('蓝紫（默认）'), white: L('白色'), paper: L('米黄'), green: L('浅绿'), gray: L('浅灰'), dark: L('夜间') };
+  const DOTS = { '': 'linear-gradient(150deg, #b8d6fd, #eee6fd)', white: '#fff', paper: '#f5ead2', green: '#d3e7cf', gray: '#e6e8ec', dark: '#12151f' };
+  const SIZE = [L('小'), L('标准'), L('大'), L('特大'), L('最大')];
+  const radio = (name, value, on, fn, ...label) => h('label', {}, h('input', { type: 'radio', name, value, checked: on, onchange: fn }), ...label);
+  const dot = (bg) => { const s = h('span', { class: 'swatch' }); s.style.background = bg; return s; };
+  const color = h('input', { type: 'color', value: now.color, 'aria-label': L('自选颜色'), oninput: () => { form.querySelector('[value=custom]').checked = true; look.save({ theme: 'custom', color: color.value }); } });
+  const form = h('form', { onsubmit: (e) => { e.preventDefault(); d.close(); } },
+    h('fieldset', {}, h('legend', {}, L('背景颜色')), h('div', { class: 'choices' },
+      look.THEMES.map((t) => radio('theme', t, now.theme === t, () => look.save({ theme: t }), dot(DOTS[t]), h('span', {}, NAMES[t]))),
+      radio('theme', 'custom', now.theme === 'custom', () => look.save({ theme: 'custom', color: color.value }), h('span', {}, L('自选颜色')), color)),
+      h('p', { class: 'small muted' }, L('自选的颜色让文字看不清时，会自动调浅或调深。'))),
+    h('fieldset', {}, h('legend', {}, L('字体大小')), h('div', { class: 'choices' }, look.SIZES.map((n, i) => radio('size', n, now.size === n, () => look.save({ size: n }), h('span', {}, SIZE[i]))))),
+    h('p', { class: 'small muted' }, L('只改变这台设备上的显示。')),
+    h('div', { class: 'row' }, h('button', { class: 'primary', type: 'submit' }, L('完成')), h('button', { type: 'button', onclick: () => { look.save({ theme: '', size: 16 }); d.close(); } }, L('恢复默认'))));
+  const d = dialog(L('外观'), form);
+}
+
 // ---------- 模型 ----------
 
 // 只预填服务地址。模型名更新很快，以服务商当前文档为准
@@ -1630,6 +1674,10 @@ document.documentElement.lang = LOCALE;
 document.querySelector('.brand span').textContent = BRAND;
 for (const [a, text] of [['courses', L('课')], ['books', L('书')], ['ask', L('提问')], ['models', L('模型')], ['account', L('账号')]]) document.querySelector(`nav a[href="#/${a}"]`).textContent = text;
 document.getElementById('logout').textContent = L('退出');
+const $look = document.getElementById('look');
+$look.title = L('外观：背景颜色和字体大小');
+$look.setAttribute('aria-label', $look.title);
+$look.addEventListener('click', lookDialog);
 const $lang = document.getElementById('lang');
 $lang.textContent = lang === 'zh' ? 'English' : [.../中文/.source].join('');
 $lang.lang = lang === 'zh' ? 'en' : 'zh-CN';

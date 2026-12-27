@@ -1,7 +1,7 @@
 services:
   book-to-knowledge:
     build: .
-    image: book-to-knowledge:1.6.0
+    image: book-to-knowledge:1.7.0
     container_name: book-to-knowledge
     restart: unless-stopped
     init: true

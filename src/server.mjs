@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { parseFigure } from '../public/figure.js';
 import { Asks } from './ask.mjs';
 import { exportBooks, Imports } from './backup.mjs';
-import { courseBook, epub, pdfParts } from './ebook.mjs';
+import { askBook, askMd, askPages, courseBook, epub, pdfParts } from './ebook.mjs';
 import { Jobs } from './jobs.mjs';
 import { edgeLines } from './layout.mjs';
 import { Library, toBlocks, UserError } from './library.mjs';
@@ -26,7 +26,7 @@ import { preview } from './web.mjs';
 
 const PUBLIC = path.join(import.meta.dirname, '..', 'public');
 const STATIC = {
-  '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/md.js': ['md.js', 'text/javascript'], '/anchor.js': ['anchor.js', 'text/javascript'], '/figure.js': ['figure.js', 'text/javascript'], '/paste.js': ['paste.js', 'text/javascript'], '/speech.js': ['speech.js', 'text/javascript'], '/langs.js': ['langs.js', 'text/javascript'], '/i18n.js': ['i18n.js', 'text/javascript'], '/en.js': ['en.js', 'text/javascript'],
+  '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/look.js': ['look.js', 'text/javascript'], '/md.js': ['md.js', 'text/javascript'], '/anchor.js': ['anchor.js', 'text/javascript'], '/figure.js': ['figure.js', 'text/javascript'], '/paste.js': ['paste.js', 'text/javascript'], '/speech.js': ['speech.js', 'text/javascript'], '/langs.js': ['langs.js', 'text/javascript'], '/i18n.js': ['i18n.js', 'text/javascript'], '/en.js': ['en.js', 'text/javascript'],
   '/style.css': ['style.css', 'text/css'], '/brand.js': ['brand.js', 'text/javascript'], 
   ...Object.fromEntries([['/logo', brand.logo], ['/logo-small', brand.logoSmall], ['/logo-full', brand.logoFull]].map(([url, f = brand.logo]) => [url, [f, f.endsWith('.png') ? 'image/png' : 'image/svg+xml']])),
 };
@@ -147,6 +147,21 @@ export function createApp({ dataDir, password = '', importOpts = {}, retryDelayM
     return `# ${t ? lib.book(id).title : `《${lib.book(id).title}》课程`}\n\n${t?.overview ?? course.overview}\n\n${lessons.join('\n\n')}\n`;
   };
 
+  const BRAND = brand.zh === brand.en ? brand.en : `${brand.zh} ${brand.en}`;
+  const TYPES = { md: 'text/markdown; charset=utf-8', pdf: 'application/pdf', epub: 'application/epub+zip' };
+  const sendFile = (res, name, format, data) => {
+    data = Buffer.from(data);
+    res.writeHead(200, { ...HEADERS, 'content-type': TYPES[format], 'content-length': data.length, 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`${name}.${format}`).replace(/['()*]/g, (c) => '%' + c.charCodeAt(0).toString(16))}` }).end(data);
+  };
+  const formatOf = (q) => (['pdf', 'epub'].includes(q.format) ? q.format : 'md');
+  const layOut = async (c, format) => (format === 'epub' ? epub(c) : lib.pdf.htmlPdf(pdfParts(c)));
+  // 提问：full=1 附上引用的整段原文；lang 是标题等文字用的语言，问题和回答保持原样
+  const exportAsk = async (bookId, user, thread, q, res) => {
+    const b = askBook(asks.answers(bookId, user, thread), { lang: q.lang, full: q.full === '1', brand: BRAND }), format = formatOf(q);
+    const name = `${safeName([...b.qa[0].question.replace(/\s+/g, ' ')].slice(0, 50).join(''))}-${q.lang === 'en' ? 'answers' : '问答'}`;
+    sendFile(res, name, format, format === 'md' ? askMd(b) : await layOut(askPages(b), format));
+  };
+
   // [方法, 路径, 处理函数(路径参数, 请求体, 响应, 当前用户), 'admin' 表示只有管理员能用]
   const routes = [
     ['GET', '/api/state', (p, b, res, me) => ({ books: lib.books().map((x) => summary(x, me)), models: lib.publicModels().map((m) => ({ ...m, vision: vision.known(m) ?? null })), speed: lib.setting('speed') ?? {}, version: VERSION, speech: speech.info(), user: users.view(me) })],
@@ -234,6 +249,7 @@ export function createApp({ dataDir, password = '', importOpts = {}, retryDelayM
     ['DELETE', '/api/asks/:t', async ({ t }, b, res, me) => { await asks.remove(null, me.id, t); return {}; }],
     ['POST', '/api/asks/:a/retry', ({ a }, b, res, me) => { asks.retry(null, me.id, a, b); return {}; }],
     ['POST', '/api/asks/:a/stop', async ({ a }, b, res, me) => { await asks.cancel(null, me.id, a); return {}; }],
+    ['GET', '/api/asks/:t/export', ({ t }, b, res, me) => exportAsk(null, me.id, t, b, res)],
     ['GET', '/api/asks/:a/sources/:c', ({ a, c }, _, res, me) => asks.source(null, me.id, a, c)],
     ['GET', '/api/books/:id/asks', ({ id }, _, res, me) => asks.list(id, me.id)],
     ['POST', '/api/books/:id/asks', ({ id }, b, res, me) => asks.add(id, me.id, b)],
@@ -241,6 +257,7 @@ export function createApp({ dataDir, password = '', importOpts = {}, retryDelayM
     ['DELETE', '/api/books/:id/asks/:t', async ({ id, t }, b, res, me) => { await asks.remove(id, me.id, t); return {}; }],
     ['POST', '/api/books/:id/asks/:a/retry', ({ id, a }, b, res, me) => { asks.retry(id, me.id, a, b); return {}; }],
     ['POST', '/api/books/:id/asks/:a/stop', async ({ id, a }, b, res, me) => { await asks.cancel(id, me.id, a); return {}; }],
+    ['GET', '/api/books/:id/asks/:t/export', ({ id, t }, b, res, me) => exportAsk(id, me.id, t, b, res)],
     ['GET', '/api/books/:id/asks/:a/sources/:c', ({ id, a, c }, _, res, me) => asks.source(id, me.id, a, c)],
     ['POST', '/api/books/:id/resume', ({ id }) => { lib.book(id); jobs.resume(id); return {}; }],
     ['POST', '/api/books/:id/reimport', ({ id }) => {
@@ -251,16 +268,8 @@ export function createApp({ dataDir, password = '', importOpts = {}, retryDelayM
     }],
     // format：md、pdf 或 epub；figures=0 不放原书插图
     ['GET', '/api/books/:id/export', async ({ id }, b, res) => {
-      const format = ['pdf', 'epub'].includes(b.format) ? b.format : 'md', lang = Object.hasOwn(LANGS, b.lang) ? b.lang : '';
-      const name = encodeURIComponent(`${safeName(lib.book(id).title.slice(0, 120))}-${lang ? 'course' : '课程'}.${format}`).replace(/['()*]/g, (c) => '%' + c.charCodeAt(0).toString(16));
-      if (format !== 'md') {
-        const c = await courseBook(lib, trans, id, { lang, figures: b.figures !== '0', brand: `${brand.zh === brand.en ? brand.en : `${brand.zh} ${brand.en}`}` });
-        const data = format === 'epub' ? epub(c) : Buffer.from(await lib.pdf.htmlPdf(pdfParts(c)));
-        res.writeHead(200, { ...HEADERS, 'content-type': format === 'epub' ? 'application/epub+zip' : 'application/pdf', 'content-length': data.length, 'content-disposition': `attachment; filename*=UTF-8''${name}` }).end(data);
-        return;
-      }
-      const text = exportMd(id, lang);
-      res.writeHead(200, { ...HEADERS, 'content-type': 'text/markdown; charset=utf-8', 'content-disposition': `attachment; filename*=UTF-8''${name}` }).end(text);
+      const format = formatOf(b), lang = Object.hasOwn(LANGS, b.lang) ? b.lang : '';
+      sendFile(res, `${safeName(lib.book(id).title.slice(0, 120))}-${lang ? 'course' : '课程'}`, format, format === 'md' ? exportMd(id, lang) : await layOut(await courseBook(lib, trans, id, { lang, figures: b.figures !== '0', brand: BRAND }), format));
     }],
     // 备份：ids 是用逗号分开的编号；mine=1 时带上自己的学习进度、书签、笔记和提问
     ['GET', '/api/backup', async (p, b, res, me) => {

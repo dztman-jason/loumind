@@ -82,7 +82,7 @@ test('朗读接口：要登录，没有模型时不显示', async (t) => {
   };
   const a = await run(fake());
   assert.equal((await (await a('/api/state')).json()).speech.voices.length, 11);
-  assert.equal((await (await a('/api/state')).json()).version, '1.6.0');
+  assert.equal((await (await a('/api/state')).json()).version, '1.7.0');
   const r = await a('/api/speech', { text: '你好', voice: 'm1', speed: 2 });
   assert.equal(r.headers.get('content-type'), 'audio/wav');
   assert.deepEqual(await r.json(), { text: '你好', sid: 62, speed: 2 });

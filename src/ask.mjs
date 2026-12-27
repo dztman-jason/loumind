@@ -118,6 +118,12 @@ export class Asks {
     if (!list.length) throw new UserError('没有这条记录', 404);
     return { ...this.scope(bookId, parse(list[0].books)), list: list.map((a) => this.#view(a)) };
   }
+  /** 导出用：回答好的问题，带完整的原文。 */
+  answers(bookId, user, thread) {
+    const { list, ...about } = this.thread(bookId, user, thread), done = list.filter((a) => a.status === 'done' && a.answer);
+    if (!done.length) throw new UserError('还没有可以导出的回答', 404);
+    return { ...about, list: done.map((a) => ({ ...a, sources: JSON.parse(this.#own(bookId, user, a.id).sources ?? '[]') })) };
+  }
   #own(bookId, user, id) {
     const a = this.#db(bookId).sql('SELECT * FROM asks WHERE id = ? AND user = ?').get(id, user);
     if (!a) throw new UserError('没有这条记录', 404);

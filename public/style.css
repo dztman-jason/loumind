@@ -7,6 +7,15 @@
   font: 16px/1.6 system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   color: var(--ink); background: var(--page);
 }
+/* 外观里可以选的背景。自选颜色由 look.js 设置 --bg-* */
+[data-theme=white] { --bg-from: #fff; --bg-mid: #fff; --bg-to: #fff; }
+[data-theme=gray] { --bg-from: #e6e8ec; --bg-mid: #e6e8ec; --bg-to: #e6e8ec; --page: #f5f6f8; --line: #cfd3dc; }
+[data-theme=paper] { --bg-from: #f5ead2; --bg-mid: #f5ead2; --bg-to: #f5ead2; --page: #fbf4e4; --surface: #fffbf2; --line: #e2d6bb; --tint: #f3e8cf; }
+[data-theme=green] { --bg-from: #d3e7cf; --bg-mid: #d3e7cf; --bg-to: #d3e7cf; --page: #edf6ea; --surface: #f7fcf5; --line: #c2d7bc; --tint: #e0efdb; }
+[data-theme=dark] {
+  --page: #12151f; --surface: #1c2130; --ink: #e6e9f2; --muted: #aab2c8; --line: #3a4259; --bg-from: #12151f; --bg-mid: #12151f; --bg-to: #12151f;
+  --accent: #9db0ff; --on-accent: #10142a; --tint: #2a3350; --warn: #f3c27a; --warn-bg: #3a2c14; --bad: #ff9d94; --bad-bg: #42201e; color-scheme: dark;
+}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; }
@@ -24,7 +33,9 @@ a { color: var(--accent); }
 .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.1rem; color: var(--ink); text-decoration: none; }
 .brand img { width: 28px; height: 28px; object-fit: contain; }
 nav { display: flex; gap: 20px; align-items: center; }
-#lang { white-space: nowrap; }
+#lang, #look { white-space: nowrap; }
+.swatch { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--muted); flex: none; }
+input[type=color] { width: 44px; min-height: 32px; height: 32px; padding: 2px; cursor: pointer; }
 nav { margin-left: auto; }
 .shelf-tools { margin-bottom: 16px; }
 .sort { display: flex; align-items: center; gap: 8px; }
@@ -260,8 +271,8 @@ dialog > .stack > h2 { font-size: 1.25rem; }
   .book > .act { grid-column: 2; display: flex; }
   .top { flex-wrap: wrap; gap: 4px 14px; padding: 10px 16px; }
   nav { gap: 14px; }
-  html[lang="en"] #lang { margin-left: auto; }
-  html[lang="en"] nav { order: 1; width: 100%; margin: 0; justify-content: space-between; }
+  #look { margin-left: auto; }
+  nav { order: 1; width: 100%; margin: 0; justify-content: space-between; flex-wrap: wrap; row-gap: 0; }
   .lessons li > * { padding: 13px 12px; gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
